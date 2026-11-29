@@ -1,0 +1,30 @@
+{
+  "id": "neutral",
+  "name": "Neutraal",
+  "color": {
+    "brightness": 0,
+    "contrast": 1,
+    "saturation": 1,
+    "gamma": 1,
+    "lut": null
+  },
+  "text": {
+    "fontFamily": "Arial",
+    "fontSize": 56,
+    "color": "#f4f4f4",
+    "fade": 0.25,
+    "position": "bottom"
+  },
+  "transition": { "type": "crossfade", "duration": 0.4 },
+  "music": {
+    "volume": 0.32,
+    "fadeIn": 1.2,
+    "fadeOut": 1.8,
+    "duckUnderTalk": true,
+    "duckTo": 0.22
+  },
+  "audio": {
+    "talk": { "integrated": -16, "truePeak": -1.5, "lra": 11 },
+    "bed": { "integrated": -32, "truePeak": -9, "lra": 11 }
+  }
+}

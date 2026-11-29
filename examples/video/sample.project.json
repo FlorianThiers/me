@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "title": "Voorbeeld — plein in de ochtend",
+    "resolution": { "width": 1920, "height": 1080 },
+    "fps": { "num": 30000, "den": 1001 },
+    "sourceDir": "C:\\Video\\bron",
+    "proxyDir": "C:\\Video\\proxies"
+  },
+  "styleId": "neutral",
+  "color": {
+    "brightness": 0.02,
+    "contrast": 1.04,
+    "saturation": 0.96,
+    "gamma": 1,
+    "lut": null
+  },
+  "audio": {
+    "talk": { "integrated": -16, "truePeak": -1.5, "lra": 11 },
+    "bed": { "integrated": -32, "truePeak": -9, "lra": 11 }
+  },
+  "defaults": {
+    "text": {
+      "fontFamily": "Arial",
+      "fontSize": 56,
+      "color": "#f4f4f4",
+      "fade": 0.25,
+      "position": "bottom"
+    },
+    "transition": { "type": "crossfade", "duration": 0.4 },
+    "music": {
+      "volume": 0.32,
+      "fadeIn": 1.2,
+      "fadeOut": 1.8,
+      "duckUnderTalk": true,
+      "duckTo": 0.22
+    }
+  },
+  "tracks": [
+    {
+      "id": "video-main",
+      "role": "video",
+      "name": "Beeld",
+      "z": 0,
+      "opacity": 1,
+      "clips": [
+        {
+          "id": "c1",
+          "file": "plein-breed.mp4",
+          "in": 2,
+          "out": 7,
+          "kind": "talk",
+          "note": "opening, ooghoogte",
+          "opacity": 1,
+          "audio": { "volume": 1, "fadeIn": 0.05, "fadeOut": 0.1 },
+          "effects": []
+        },
+        {
+          "id": "c2",
+          "file": "gevel-verticaal.mp4",
+          "in": 1,
+          "out": 5.5,
+          "kind": "vbed",
+          "note": "verticaal, sfeerbeeld",
+          "opacity": 1,
+          "color": { "brightness": 0.04, "contrast": 1.08, "saturation": 0.9, "gamma": 1 },
+          "audio": { "volume": 1, "fadeIn": 0, "fadeOut": 0.15 },
+          "effects": [
+            { "id": "fx1", "type": "vignette", "enabled": false, "params": { "amount": 0.3 } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "video-layer",
+      "role": "video",
+      "name": "Laag",
+      "z": 2,
+      "opacity": 1,
+      "clips": [
+        {
+          "id": "c3",
+          "file": "detail-raam.mp4",
+          "in": 0.4,
+          "out": 2.2,
+          "start": 3.2,
+          "kind": "bed",
+          "note": "korte cutaway",
+          "opacity": 1,
+          "audio": { "volume": 0, "fadeIn": 0, "fadeOut": 0, "muted": true },
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "text-main",
+      "role": "overlay",
+      "name": "Tekst",
+      "z": 10,
+      "opacity": 1,
+      "items": [
+        {
+          "id": "o1",
+          "text": "ochtend op het plein",
+          "start": 0.4,
+          "duration": 2,
+          "position": "bottom",
+          "fontSize": 56,
+          "fontFamily": "Arial",
+          "color": "#f4f4f4",
+          "fade": 0.25,
+          "opacity": 1
+        }
+      ]
+    },
+    {
+      "id": "text-top",
+      "role": "overlay",
+      "name": "Label",
+      "z": 11,
+      "opacity": 1,
+      "items": [
+        {
+          "id": "o2",
+          "text": "voorbeeld",
+          "start": 5.2,
+          "duration": 2,
+          "position": "top",
+          "fontSize": 36,
+          "fontFamily": "Arial",
+          "color": "#f4f4f4",
+          "fade": 0.2,
+          "opacity": 1
+        }
+      ]
+    },
+    {
+      "id": "music-bed",
+      "role": "music",
+      "name": "Muziek",
+      "clips": [
+        {
+          "id": "m1",
+          "file": "ambient-zacht.wav",
+          "start": 0,
+          "duration": 12,
+          "volume": 0.32,
+          "fadeIn": 1.2,
+          "fadeOut": 1.8,
+          "duckUnderTalk": true,
+          "duckTo": 0.22
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t1",
+      "type": "crossfade",
+      "duration": 0.4,
+      "fromClipId": "c1",
+      "toClipId": "c2"
+    }
+  ],
+  "effects": []
+}
