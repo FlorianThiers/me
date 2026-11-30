@@ -8,11 +8,15 @@ interface ProjectBarProps {
   sourceDir: string;
   proxyDir: string;
   message: string;
+  dirty: boolean;
+  fileName: string | null;
   onTitle: (value: string) => void;
   onSourceDir: (value: string) => void;
   onProxyDir: (value: string) => void;
-  onOpenText: (text: string) => void;
+  onOpenText: (text: string, name: string) => void;
+  onOpen: () => Promise<'fallback' | 'done'>;
   onSave: () => void;
+  onSaveAs: () => void;
   onNew: () => void;
   onNeutralStyle: () => void;
   onStyleText: (text: string) => void;
@@ -30,9 +34,9 @@ export function ProjectBar(props: ProjectBarProps) {
   const styleInput = useRef<HTMLInputElement>(null);
   const mediaInput = useRef<HTMLInputElement>(null);
 
-  const readText = (file: File | undefined, done: (text: string) => void) => {
+  const readText = (file: File | undefined, done: (text: string, name: string) => void) => {
     if (!file) return;
-    void file.text().then(done);
+    void file.text().then((text) => done(text, file.name));
   };
 
   const pickMedia = async () => {
@@ -52,9 +56,24 @@ export function ProjectBar(props: ProjectBarProps) {
       <div className="flex flex-wrap items-center gap-2">
         <Link to="/" className="text-xs" style={{ color: STUDIO.muted }}>site</Link>
         <span className="text-sm font-medium" style={{ color: STUDIO.accent }}>Video</span>
-        <button type="button" className={buttonClass} onClick={() => projectInput.current?.click()}>Openen</button>
+        <button
+          type="button"
+          className={buttonClass}
+          onClick={() => {
+            void props.onOpen().then((result) => {
+              if (result === 'fallback') projectInput.current?.click();
+            });
+          }}
+        >
+          Openen
+        </button>
         <button type="button" className={buttonClass} onClick={props.onSave}>Opslaan</button>
+        <button type="button" className={buttonClass} onClick={props.onSaveAs}>Opslaan als</button>
         <button type="button" className={buttonClass} onClick={props.onNew}>Nieuw</button>
+        {props.dirty && <span className="text-[11px]" style={{ color: STUDIO.accent }}>niet opgeslagen</span>}
+        <span className="text-[11px]" style={{ color: STUDIO.muted }}>
+          {props.fileName ? props.fileName : 'geen gekoppeld bestand'}
+        </span>
         <button type="button" className={buttonClass} onClick={props.onNeutralStyle}>Stijl neutraal</button>
         <button type="button" className={buttonClass} onClick={() => styleInput.current?.click()}>Stijl laden</button>
         <button type="button" className={buttonClass} onClick={props.onApplyTransitions}>Overgangen</button>
@@ -76,7 +95,8 @@ export function ProjectBar(props: ProjectBarProps) {
         type="file"
         accept="application/json,.json"
         onChange={(event) => {
-          readText(event.target.files?.[0], props.onOpenText);
+          const file = event.target.files?.[0];
+          if (file) void file.text().then((text) => props.onOpenText(text, file.name));
           event.target.value = '';
         }}
       />

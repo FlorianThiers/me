@@ -11,6 +11,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { buildRenderPlan, commandsToPowerShell, fontCandidates, joinMedia, quotePowerShell } from '../../lib/video/ffmpegPlan.mjs';
+import { FONT_DIRS, FONT_FILES, TEXT_FONTS } from '../../lib/video/fonts.mjs';
 import { parseProject } from '../../lib/video/schema.mjs';
 import { baseVideoTrack } from '../../lib/video/timeline.mjs';
 
@@ -60,6 +61,32 @@ function slug(title) {
 function findFont(explicit) {
   const candidates = [explicit, ...fontCandidates()].filter((item) => typeof item === 'string');
   return candidates.find((file) => fs.existsSync(file)) ?? null;
+}
+
+function joinFont(dir, name) {
+  const windows = dir.includes('\\') || /^[A-Za-z]:/.test(dir);
+  return (windows ? path.win32 : path).join(dir, name);
+}
+
+function findFamilyFont(family, explicit) {
+  if (family === 'Arial' && explicit && fs.existsSync(explicit)) return explicit;
+  const names = FONT_FILES[family] ?? [];
+  for (const dir of FONT_DIRS) {
+    for (const name of names) {
+      const full = joinFont(dir, name);
+      if (fs.existsSync(full)) return full;
+    }
+  }
+  return null;
+}
+
+function fontMap(explicit) {
+  const map = {};
+  for (const font of TEXT_FONTS) {
+    const file = findFamilyFont(font.family, explicit);
+    if (file) map[font.family] = file;
+  }
+  return map;
 }
 
 function ffprobeBin(ffmpeg) {
@@ -132,7 +159,9 @@ async function main() {
     typeof args.work === 'string' ? args.work : path.join(path.dirname(outputPath), `.work-${path.basename(outputPath, path.extname(outputPath))}`),
   );
   const ffmpeg = typeof args.ffmpeg === 'string' ? args.ffmpeg : process.env.FFMPEG || 'ffmpeg';
-  const font = findFont(typeof args.font === 'string' ? args.font : undefined);
+  const explicitFont = typeof args.font === 'string' ? args.font : undefined;
+  const font = findFont(explicitFont);
+  const fonts = fontMap(font ?? explicitFont);
 
   const audioByClip = new Map();
   if (!args['dry-run']) {
@@ -157,6 +186,17 @@ async function main() {
           process.exit(1);
         }
         if (!base || track.id !== base.id) continue;
+        const external = typeof clip.audioSrc === 'string' ? clip.audioSrc.trim() : '';
+        if (external) {
+          const audioSource = joinMedia(parsed.project.meta.sourceDir, external);
+          if (!fs.existsSync(audioSource)) {
+            console.error(`Audio ontbreekt: ${audioSource}`);
+            process.exit(1);
+          }
+          const has = await probeHasAudio(probe, audioSource);
+          audioByClip.set(clip.id, has === null ? true : has);
+          continue;
+        }
         const has = await probeHasAudio(probe, source);
         audioByClip.set(clip.id, has === null ? true : has);
       }
@@ -167,6 +207,7 @@ async function main() {
     workDir,
     outputPath,
     fontFile: font ?? undefined,
+    fontFiles: fonts,
     hasAudio: (clip) => audioByClip.get(clip.id) !== false,
   });
   if (!plan.ok) {

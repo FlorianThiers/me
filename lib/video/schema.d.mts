@@ -6,6 +6,7 @@ export function defaultAudioTargets(): VideoProject['audio'];
 export function defaultClipAudio(): NonNullable<import('./types.js').VideoClip['audio']>;
 export function neutralDefaults(): NonNullable<VideoProject['defaults']>;
 export function newId(prefix: string): string;
+export function parseClock(text: string): number | null;
 export function emptyProject(title?: string): VideoProject;
 export function parseProject(input: unknown): ParseResult;
 export function isTalkKind(kind: string): boolean;

@@ -40,23 +40,23 @@ interface Writable {
   close: () => Promise<void>;
 }
 
-interface OpenHandle {
+export interface ProjectFileHandle {
   getFile: () => Promise<File>;
-}
-
-interface SaveHandle {
   createWritable: () => Promise<Writable>;
+  name?: string;
+  queryPermission?: (descriptor: { mode: 'read' | 'readwrite' }) => Promise<PermissionState>;
+  requestPermission?: (descriptor: { mode: 'read' | 'readwrite' }) => Promise<PermissionState>;
 }
 
 interface PickerWindow extends Window {
   showOpenFilePicker: (options?: {
     multiple?: boolean;
     types?: { description?: string; accept: Record<string, string[]> }[];
-  }) => Promise<OpenHandle[]>;
+  }) => Promise<ProjectFileHandle[]>;
   showSaveFilePicker: (options?: {
     suggestedName?: string;
     types?: { description?: string; accept: Record<string, string[]> }[];
-  }) => Promise<SaveHandle>;
+  }) => Promise<ProjectFileHandle>;
 }
 
 function isAbort(error: unknown): boolean {
@@ -69,16 +69,40 @@ function canPick(target: Window): target is PickerWindow {
 
 const PROJECT_TYPE = [{ description: 'Videoproject', accept: { 'application/json': ['.json'] } }];
 
-export async function openProjectText(): Promise<string | 'cancel' | 'unsupported'> {
+export async function openProjectFile(): Promise<
+  { text: string; handle: ProjectFileHandle; name: string } | 'cancel' | 'unsupported'
+> {
   if (!canPick(window)) return 'unsupported';
   try {
     const [handle] = await window.showOpenFilePicker({ multiple: false, types: PROJECT_TYPE });
     if (!handle) return 'cancel';
     const file = await handle.getFile();
-    return await file.text();
+    return { text: await file.text(), handle, name: file.name };
   } catch (error) {
     if (isAbort(error)) return 'cancel';
     return 'unsupported';
+  }
+}
+
+async function canWrite(handle: ProjectFileHandle): Promise<boolean> {
+  if (!handle.queryPermission && !handle.requestPermission) return true;
+  let perm = handle.queryPermission ? await handle.queryPermission({ mode: 'readwrite' }) : 'prompt';
+  if (perm !== 'granted' && handle.requestPermission) {
+    perm = await handle.requestPermission({ mode: 'readwrite' });
+  }
+  return perm === 'granted';
+}
+
+export async function writeProjectHandle(handle: ProjectFileHandle, json: string): Promise<'ok' | 'denied' | 'failed'> {
+  try {
+    if (!(await canWrite(handle))) return 'denied';
+    const writable = await handle.createWritable();
+    await writable.write(json);
+    await writable.close();
+    return 'ok';
+  } catch (error) {
+    if (isAbort(error)) return 'denied';
+    return 'failed';
   }
 }
 
@@ -92,20 +116,26 @@ export function downloadText(filename: string, contents: string, type = 'applica
   URL.revokeObjectURL(url);
 }
 
-export async function saveProjectText(json: string, suggestedName: string): Promise<'bestand' | 'download' | 'cancel'> {
+export async function saveProjectAs(
+  json: string,
+  suggestedName: string,
+): Promise<
+  { result: 'bestand'; handle: ProjectFileHandle; name: string } | { result: 'download' } | { result: 'cancel' }
+> {
   if (canPick(window)) {
     try {
       const handle = await window.showSaveFilePicker({ suggestedName, types: PROJECT_TYPE });
       const writable = await handle.createWritable();
       await writable.write(json);
       await writable.close();
-      return 'bestand';
+      const name = handle.name || suggestedName;
+      return { result: 'bestand', handle, name };
     } catch (error) {
-      if (isAbort(error)) return 'cancel';
+      if (isAbort(error)) return { result: 'cancel' };
     }
   }
   downloadText(suggestedName, json);
-  return 'download';
+  return { result: 'download' };
 }
 
 interface DirectoryEntry {

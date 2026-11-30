@@ -7,8 +7,11 @@ export {
   isVerticalKind,
   neutralDefaults,
   newId,
+  parseClock,
   parseProject,
 } from './schema.mjs';
+export { blackAmount, clampFade } from './fade.mjs';
+export { FONT_DIRS, FONT_FILES, TEXT_FONTS, fontCss } from './fonts.mjs';
 export {
   baseVideoTrack,
   clipDuration,
@@ -25,9 +28,11 @@ export type {
   ClipKind,
   ColorGrade,
   Effect,
+  FadeToBlack,
   Fps,
   ImportCutlistInput,
   LoudnormTarget,
+  Marker,
   MusicClip,
   MusicDefaults,
   MusicTrack,
@@ -47,6 +52,7 @@ export type {
   StylePreset,
   TalkInterval,
   TextOverlay,
+  TextShadow,
   TextStyle,
   Transition,
   TransitionType,
