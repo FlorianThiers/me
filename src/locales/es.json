@@ -783,6 +783,12 @@
       ],
       "explore": "Explorar Inflación e Inversiones"
     },
+    "videoStudio": {
+      "title": "Estudio de vídeo",
+      "description": "Herramienta de vídeo local: el bot rellena la línea de tiempo y yo la ajusto en la interfaz.",
+      "details": [],
+      "explore": "Abrir estudio de vídeo"
+    },
     "howInterestsShape": {
       "title": "Cómo Estos Intereses Dan Forma a Mi Trabajo",
       "description": "Mis diversos intereses influyen en mi enfoque del diseño y desarrollo. Desde el ritmo y estructura de la música hasta la narrativa interactiva de los videojuegos, cada interés aporta perspectivas únicas que me ayudan a crear soluciones más atractivas e innovadoras. Creo que una persona completa crea un trabajo más completo."

@@ -805,6 +805,12 @@
       ],
       "explore": "Explore Inflation & Investments"
     },
+    "videoStudio": {
+      "title": "Video studio",
+      "description": "Local video tool: the bot fills the timeline, I refine it in the UI.",
+      "details": [],
+      "explore": "Open video studio"
+    },
     "howInterestsShape": {
       "title": "How These Interests Shape My Work",
       "description": "My diverse interests influence my approach to design and development. From music's rhythm and structure to gaming's interactive storytelling, each interest brings unique perspectives that help me create more engaging and innovative solutions. I believe that a well-rounded individual creates more well-rounded work."
