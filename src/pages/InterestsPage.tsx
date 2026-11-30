@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Music, Gamepad2, BookOpen, Camera, Palette, Globe, Users, Activity, Brain, Leaf, ChefHat, Calendar, Home, TrendingUp, Orbit } from 'lucide-react';
+import { Music, Gamepad2, BookOpen, Camera, Palette, Globe, Users, Activity, Brain, Leaf, ChefHat, Calendar, Home, TrendingUp, Orbit, Clapperboard } from 'lucide-react';
 import { ChakraCalendar } from '../components/ChakraCalendar';
 import { DevelopmentNoticePopup } from '../components/DevelopmentNoticePopup';
 import { AUTH_ONLY_INTEREST_KEYS } from '../lib/siteRoutes';
@@ -137,6 +137,21 @@ export const InterestsPage: React.FC = () => {
       link: '/beleggen',
       explore: t('interests.investing.explore')
     },
+    ...(import.meta.env.DEV
+      ? [
+          {
+            key: 'videoStudio',
+            icon: <Clapperboard className="w-8 h-8" />,
+            title: t('interests.videoStudio.title', { defaultValue: 'Video studio' }),
+            description: t('interests.videoStudio.description', {
+              defaultValue: 'Lokale videotool: bot vult de tijdlijn, ik stem af in de UI.',
+            }),
+            details: [] as string[],
+            link: '/video',
+            explore: t('interests.videoStudio.explore', { defaultValue: 'Open video studio' }),
+          },
+        ]
+      : []),
 
   ];
 
