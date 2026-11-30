@@ -1,5 +1,5 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import './i18n';
 import { Navigation } from './components/Navigation';
@@ -47,9 +47,11 @@ import { LoginPage } from './pages/LoginPage';
 import { DASHBOARD_ENABLED } from './lib/dashboardFlag';
 
 const DashboardRoutes = lazy(() => import('./pages/DashboardRoutes'));
+const VideoPage = import.meta.env.DEV ? lazy(() => import('./pages/VideoPage')) : null;
 
-function App() {
+function AppShell() {
   const { i18n } = useTranslation();
+  const location = useLocation();
   const [currentLanguage, setCurrentLanguage] = useState('en');
 
   const handleLanguageChange = (lang: string) => {
@@ -61,18 +63,19 @@ function App() {
     setCurrentLanguage(i18n.language);
   }, [i18n.language]);
 
+  const videoStudio = import.meta.env.DEV && location.pathname === '/video';
+
   return (
-    <SiteAuthProvider>
-    <Router>
-      <ScrollToTop />
-      <div className="App relative">
+    <div className="App relative">
+      {!videoStudio && (
         <Navigation
           onLanguageChange={handleLanguageChange}
           currentLanguage={currentLanguage}
         />
+      )}
 
-        <main className="relative z-10">
-          <Routes>
+      <main className={videoStudio ? 'relative z-10 h-svh overflow-hidden' : 'relative z-10'}>
+        <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/links" element={<LinksPage />} />
             <Route path="/login" element={<LoginPage />} />
@@ -193,13 +196,32 @@ function App() {
                 }
               />
             </Route>
+            {VideoPage && (
+              <Route
+                path="/video"
+                element={
+                  <Suspense fallback={null}>
+                    <VideoPage />
+                  </Suspense>
+                }
+              />
+            )}
           </Routes>
         </main>
 
-        <Footer />
-        <ScrollToTopButton />
+        {!videoStudio && <Footer />}
+        {!videoStudio && <ScrollToTopButton />}
       </div>
-    </Router>
+  );
+}
+
+function App() {
+  return (
+    <SiteAuthProvider>
+      <Router>
+        <ScrollToTop />
+        <AppShell />
+      </Router>
     </SiteAuthProvider>
   );
 }

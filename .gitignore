@@ -41,3 +41,12 @@ dist-ssr
 public/data/dashboard-snapshot.json
 private-data/*
 !private-data/README.md
+
+# Lokale videotool — bronbeelden, proxies, renders en projecten blijven van de machine
+video-projects/
+*.mp4
+*.MP4
+*.mov
+*.MOV
+*.aac
+proxies

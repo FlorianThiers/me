@@ -1,10 +1,36 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+
+/** Dev-only: serve a local proxy/source file. Never part of `vite build`. */
+function localVideoMedia(): Plugin {
+  return {
+    name: 'local-video-media',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = req.url ?? ''
+        if (!url.startsWith('/__video/media')) {
+          next()
+          return
+        }
+        void serveLocalVideo(req, res).catch(next)
+      })
+    },
+  }
+}
+
+async function serveLocalVideo(req: IncomingMessage, res: ServerResponse) {
+  const mod = (await import('./lib/video/mediaPath.mjs')) as {
+    handleVideoMedia: (request: IncomingMessage, response: ServerResponse) => void
+  }
+  mod.handleVideoMedia(req, res)
+}
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), localVideoMedia()],
   test: {
     environment: 'node',
     exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**'],
