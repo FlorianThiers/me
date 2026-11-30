@@ -12,6 +12,7 @@ export function segmentArgs(input: {
   outputPath: string;
   hasAudio?: boolean;
   videoOnly?: boolean;
+  audioPath?: string;
 }): string[];
 export function joinMedia(dir: string, file: string): string;
 export function buildRenderPlan(
@@ -20,6 +21,7 @@ export function buildRenderPlan(
     workDir: string;
     outputPath: string;
     fontFile?: string;
+    fontFiles?: Record<string, string>;
     hasAudio?: (clip: VideoClip) => boolean;
   },
 ): RenderPlanResult;

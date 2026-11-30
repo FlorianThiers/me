@@ -108,7 +108,7 @@ describe('import-cutlist.mjs', () => {
       { encoding: 'utf8' },
     );
     const written = JSON.parse(readFileSync(out, 'utf8')) as { meta: { title: string }; schemaVersion: number };
-    expect(written.schemaVersion).toBe(1);
+    expect(written.schemaVersion).toBe(2);
     expect(written.meta.title).toBe('Van het knipplan');
   });
 });

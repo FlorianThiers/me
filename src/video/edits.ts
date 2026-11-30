@@ -4,9 +4,12 @@ import type {
   ClipKind,
   ColorGrade,
   Effect,
+  FadeToBlack,
+  Marker,
   MusicClip,
   ProjectTrack,
   TextOverlay,
+  TextShadow,
   TransitionType,
   VideoClip,
   VideoProject,
@@ -89,6 +92,9 @@ export interface ClipPatch {
   opacity?: number;
   color?: Partial<ColorGrade> | null;
   audio?: Partial<ClipAudio>;
+  audioSrc?: string;
+  audioOffset?: number;
+  markers?: Marker[];
 }
 
 export function patchClip(project: VideoProject, trackId: string, clipId: string, patch: ClipPatch): VideoProject {
@@ -104,8 +110,15 @@ export function patchClip(project: VideoProject, trackId: string, clipId: string
   if (patch.opacity !== undefined) clip.opacity = clamp(patch.opacity, 0, 1);
   if (patch.color !== undefined) clip.color = patch.color;
   if (patch.audio) {
-    clip.audio = { volume: 1, fadeIn: 0, fadeOut: 0, muted: false, ...clip.audio, ...patch.audio };
+    clip.audio = { ...clip.audio, ...patch.audio };
   }
+  if (patch.audioSrc !== undefined) {
+    const trimmed = patch.audioSrc.trim();
+    if (trimmed) clip.audioSrc = trimmed;
+    else delete clip.audioSrc;
+  }
+  if (patch.audioOffset !== undefined) clip.audioOffset = Math.max(0, patch.audioOffset);
+  if (patch.markers !== undefined) clip.markers = patch.markers;
   if (clip.out <= clip.in) clip.out = round3(clip.in + MIN_DURATION);
   clampTransitions(next);
   return next;
@@ -195,6 +208,7 @@ export interface OverlayPatch {
   color?: string;
   fade?: number;
   opacity?: number;
+  shadow?: TextShadow | null;
 }
 
 export function patchOverlay(project: VideoProject, trackId: string, itemId: string, patch: OverlayPatch): VideoProject {
@@ -212,6 +226,8 @@ export function patchOverlay(project: VideoProject, trackId: string, itemId: str
   if (patch.color !== undefined) item.color = patch.color;
   if (patch.fade !== undefined) item.fade = Math.max(0, patch.fade);
   if (patch.opacity !== undefined) item.opacity = clamp(patch.opacity, 0, 1);
+  if (patch.shadow === null) delete item.shadow;
+  else if (patch.shadow !== undefined) item.shadow = patch.shadow;
   return next;
 }
 
@@ -276,6 +292,21 @@ export function setClipEffects(project: VideoProject, trackId: string, clipId: s
   return next;
 }
 
+export function patchFadeToBlack(project: VideoProject, patch: Partial<FadeToBlack>): VideoProject {
+  const next = structuredClone(project);
+  next.fadeToBlack = {
+    in: Math.max(0, patch.in ?? next.fadeToBlack.in),
+    out: Math.max(0, patch.out ?? next.fadeToBlack.out),
+  };
+  return next;
+}
+
+export function patchProjectMarkers(project: VideoProject, markers: Marker[]): VideoProject {
+  const next = structuredClone(project);
+  next.markers = markers;
+  return next;
+}
+
 export function setGlobalEffects(project: VideoProject, effects: Effect[]): VideoProject {
   const next = structuredClone(project);
   next.effects = effects;
@@ -304,6 +335,7 @@ function pushBlock(project: VideoProject, track: ProjectTrack): Selection | null
         note: '',
         opacity: 1,
         audio: { volume: 1, fadeIn: 0, fadeOut: 0, muted: false },
+        markers: [],
         effects: [],
       };
       if (!isBaseVideoTrack(project, track.id)) {

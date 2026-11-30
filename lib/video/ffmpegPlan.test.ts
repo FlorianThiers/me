@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { blackAmount, clampFade } from './fade.mjs';
 import { buildRenderPlan, commandsToPowerShell, joinMedia, segmentArgs } from './ffmpegPlan.mjs';
 import { parseProject } from './schema.mjs';
 import type { VideoClip, VideoProject } from './types.js';
@@ -137,5 +138,90 @@ describe('buildRenderPlan', () => {
     if (video?.role === 'video') video.clips = [];
     const plan = buildRenderPlan(current, { workDir: '/tmp/w', outputPath: '/tmp/o.mp4' });
     expect(plan.ok).toBe(false);
+  });
+
+  it('dempt een clip en laat het volumeveld staan', () => {
+    const current = project();
+    const talk = clip(current, 'c1');
+    talk.audio = { ...talk.audio, volume: 0.4, muted: true };
+    const plan = buildRenderPlan(current, {
+      workDir: '/tmp/werk',
+      outputPath: '/tmp/uit.mp4',
+      fontFile: '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+    });
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    const segment = plan.steps.find((step) => step.id === 'segment:c1');
+    const filter = filterOf(segment?.args ?? []);
+    expect(filter).toContain('volume=0');
+    expect(filter).not.toContain('loudnorm');
+    expect(talk.audio.volume).toBe(0.4);
+    expect(talk.audio.muted).toBe(true);
+  });
+
+  it('gebruikt audioSrc met offset in plaats van de clipaudio', () => {
+    const current = project();
+    const talk = clip(current, 'c1');
+    talk.audioSrc = 'mic/0135.aac';
+    talk.audioOffset = 1.25;
+    const plan = buildRenderPlan(current, {
+      workDir: 'C:\\Video\\werk',
+      outputPath: 'C:\\Video\\uit.mp4',
+      fontFile: 'C:\\Windows\\Fonts\\arial.ttf',
+    });
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    const segment = plan.steps.find((step) => step.id === 'segment:c1');
+    const args = segment?.args ?? [];
+    expect(args).toContain('C:\\Video\\bron\\mic\\0135.aac');
+    const offsets = args.flatMap((arg, index) => (arg === '-ss' ? [args[index + 1]] : []));
+    expect(offsets).toEqual(['2', '1.25']);
+    expect(filterOf(args)).toContain('[1:a]');
+    expect(filterOf(args)).not.toContain('[0:a]');
+  });
+
+  it('zet schaduw en een fontconfig-lettertype in drawtext', () => {
+    const current = project();
+    for (const track of current.tracks) {
+      if (track.role !== 'overlay') continue;
+      const item = track.items[0];
+      if (!item) continue;
+      if (item.id === 'o1') {
+        item.shadow = { enabled: true, color: '#000000', blur: 6, x: 3, y: 4 };
+      }
+      if (item.id === 'o2') item.fontFamily = 'Georgia';
+    }
+    const plan = buildRenderPlan(current, {
+      workDir: '/tmp/werk',
+      outputPath: '/tmp/uit.mp4',
+      fontFile: 'C:\\Windows\\Fonts\\arial.ttf',
+    });
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    const graph = filterOf(plan.steps.find((step) => step.id === 'finish')?.args ?? []);
+    expect(graph).toContain('shadowcolor=0x000000:shadowx=3:shadowy=4');
+    expect(graph).toContain("font='Georgia'");
+    expect(graph).toContain("fontfile='C\\:/Windows/Fonts/arial.ttf'");
+  });
+
+  it('laat beeld en geluid naar zwart faden', () => {
+    const current = project();
+    current.fadeToBlack = { in: 0.5, out: 1 };
+    const plan = buildRenderPlan(current, {
+      workDir: '/tmp/werk',
+      outputPath: '/tmp/uit.mp4',
+      fontFile: '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+    });
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    const graph = filterOf(plan.steps.find((step) => step.id === 'finish')?.args ?? []);
+    expect(graph).toContain('fade=t=in:st=0:d=0.5:color=black');
+    expect(graph).toContain('fade=t=out:st=8.1:d=1:color=black');
+    expect(graph).toContain('afade=t=in:st=0:d=0.5');
+    expect(graph).toContain('afade=t=out:st=8.1:d=1');
+    expect(clampFade(9.1, { in: 0.5, out: 1 })).toEqual({ in: 0.5, out: 1 });
+    expect(blackAmount(0, 9.1, current.fadeToBlack)).toBe(1);
+    expect(blackAmount(0.5, 9.1, current.fadeToBlack)).toBe(0);
+    expect(blackAmount(9.1, 9.1, current.fadeToBlack)).toBe(1);
   });
 });

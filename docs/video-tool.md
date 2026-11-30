@@ -19,7 +19,7 @@ De dev-server serveert daarnaast alleen tijdens `vite` (niet bij `vite build` of
 
 ## Projectformaat
 
-Bestanden heten `iets.project.json` en hebben `schemaVersion: 1`. Een leeg voorbeeld staat in `examples/video/sample.project.json`. Persoonlijke projecten horen in `video-projects/` en worden niet gecommit.
+Bestanden heten `iets.project.json`. Nieuwe projecten hebben `schemaVersion: 2`. Een bestand met `schemaVersion: 1` opent nog steeds; de parser migreert het naar 2 in het geheugen. Het voorbeeld in `examples/video/sample.project.json` blijft bewust versie 1. Persoonlijke projecten horen in `video-projects/` en worden niet gecommit.
 
 De canonieke vorm gebruikt tracks, zodat het bestand kan meegroeien zonder een tweede schema:
 
@@ -36,13 +36,25 @@ De canonieke vorm gebruikt tracks, zodat het bestand kan meegroeien zonder een t
 
 De videotrack met de laagste `z` is de basis. Die clips liggen in volgorde achter elkaar; hun lengte is `out - in`. Een crossfade laat de volgende clip eerder beginnen. Andere videotracks zijn lagen: elke clip heeft een `start` op de tijdlijn.
 
-Een clip heeft `file` (relatief t.o.v. `sourceDir`), `in`, `out`, `kind` (`talk`, `bed`, `vtalk`, `vbed`), `note`, optioneel `opacity`, `color`, `audio` (`volume`, `fadeIn`, `fadeOut`, `muted`) en `effects`. `v*` is een verticale clip: wazige achtergrond, voorgrond in het midden.
+Een clip heeft `file` (relatief t.o.v. `sourceDir`), `in`, `out`, `kind` (`talk`, `bed`, `vtalk`, `vbed`), `note`, optioneel `opacity`, `color`, `audio` (`volume`, `fadeIn`, `fadeOut`, `muted`), `markers`, `effects` en optioneel `audioSrc` plus `audioOffset`. `v*` is een verticale clip: wazige achtergrond, voorgrond in het midden. Na openen is `audio.muted` altijd `true` of `false`. Mute zet de clip stil in preview en render; `volume` blijft het getal dat er stond.
 
-Tekstlagen (`role: "overlay"`) hebben `text`, `start`, `duration`, `position` (`top`, `center`, `bottom`, of `{x,y}`), `fontSize`, `color`, `fade`. `{x,y}` tussen 0 en 1 is een fractie van het kader; daarboven pixels.
+`audioSrc` is een los audiobestand, ook relatief t.o.v. `sourceDir` (bijvoorbeeld een AAC van de microfoon naast clip 0135). `audioOffset` is het punt in dat bestand, in seconden, waar de clip begint. Preview en de basis-track gebruiken dat bestand in plaats van de audio in `file`. Lagen blijven beeld-only; een `audioSrc` daarop wordt bewaard en bij de render als waarschuwing gemeld.
+
+`markers` op een clip is een lijst `{ t, label, color? }`. `t` staat op de klok van de bron, dezelfde als `in` en `out`. Markeringen op het project zelf (`markers` naast `tracks`) gebruiken `t` als seconde op de tijdlijn. Beide verschijnen als vlaggetjes op de tijdlijn.
+
+`fadeToBlack` is `{ in, out }` in seconden, een projectinstelling. `in` fadet vanaf het begin naar het beeld, `out` fadet aan het einde naar zwart. 0 zet die kant uit. Beeld én geluid faden mee.
+
+Tekstlagen (`role: "overlay"`) hebben `text`, `start`, `duration`, `position` (`top`, `center`, `bottom`, of `{x,y}`), `fontSize`, `fontFamily`, `color`, `fade` en optioneel `shadow`. `{x,y}` tussen 0 en 1 is een fractie van het kader; daarboven pixels. `shadow` is `{ enabled, color, blur, x, y }`: `x` en `y` zijn de offset in pixels. De preview tekent blur via CSS. ffmpeg `drawtext` krijgt `shadowcolor`, `shadowx` en `shadowy`; dat filter heeft geen blur-parameter, dus `blur` geldt in de preview.
+
+`fontFamily` is een keuze uit Arial, Georgia, Times New Roman, Courier New, Verdana en Segoe UI. Een oudere vrije naam blijft geldig. De render zoekt een bestand (`fontfile`) en valt anders terug op `font` (fontconfig).
 
 Muziek heeft `file`, `start`, `duration`, `volume`, `fadeIn`, `fadeOut`, `duckUnderTalk` en `duckTo` (vermenigvuldiger tijdens talk/vtalk).
 
 Ontbreekt `tracks`, dan worden top-level `clips`, `overlays` en `music` omgezet naar drie tracks. Onbekende velden blijven staan bij openen en opslaan, zodat een bot al velden kan toevoegen die de UI nog niet toont.
+
+### Migratie van notities naar markeringen
+
+Bij het openen wordt elke regel in `note` die met `⚑` begint een markering op die clip. De rest van de notitie blijft staan; de vlagregels zelf worden eruit gehaald, zodat een tweede open ze niet verdubbelt. Een regel zonder tijd landt op `in`. Een getal dat tussen `in` en `out` valt is een bron-tijd. Een kleiner getal dat binnen de cliplengte past, telt vanaf `in` (`⚑ 1.5` op een clip die op 2s begint wordt `t: 3.5`). `1:02` en `12,5` mogen ook. Een losse kleur aan het eind (`#ff8800`) wordt `color`. De notitie van het voorbeeld heeft geen vlaggen en blijft dus gelijk.
 
 ## Stijl
 
@@ -54,7 +66,7 @@ Bot en Florian verfijnen presets door het JSON-bestand aan te passen en opnieuw 
 
 1. De bot leest deze pagina en `examples/video/sample.project.json`.
 2. De bot schrijft een nieuw `*.project.json` met neutrale of echte paden. Echte paden en het bestand zelf blijven in `video-projects/` op de laptop.
-3. Florian opent het bestand in de UI, sleept de volgorde, trimt in/out, tunet kleur, tekst en muziek, en slaat dezelfde JSON op.
+3. Florian opent het bestand in de UI, sleept de volgorde, trimt in/out, tunet kleur, tekst en muziek, en slaat dezelfde JSON op. **Opslaan** overschrijft het geopende bestand (de browser onthoudt het handle van Openen of van de eerste Opslaan). **Opslaan als** kiest een nieuw bestand. Zonder File System Access API downloaden beide knoppen het JSON-bestand.
 4. De bot leest die JSON terug en stelt de volgende versie voor.
 
 De UI praat met geen enkele API. Er horen geen sleutels, geen `VITE_`-variabelen en geen uploads in deze flow.
@@ -93,12 +105,13 @@ De knop **Renderplan** in de UI toont dit commando. Ze start ffmpeg niet in de b
 - verticaal (`vtalk`, `vbed`): split, achtergrond `scale` + `crop` + `boxblur=40:6`, voorgrond `scale=-2:1080` en `overlay=(W-w)/2:0`
 - liggend: `scale=1920:1080:flags=lanczos` (of de resolutie uit het project)
 - daarna `eq` (brightness, contrast, saturation, gamma), `format=yuv420p,setsar=1,fps=30000/1001`
-- audio: `highpass=f=80` alleen bij talk/vtalk, dan `loudnorm` op het doel van dat kind, fades en volume
+- audio: `highpass=f=80` alleen bij talk/vtalk, dan `loudnorm` op het doel van dat kind, fades en volume. `muted: true` maakt die clip stil (`volume=0`) en laat het volumeveld in het project staan. `audioSrc` vervangt de clipaudio: een tweede input met `-ss audioOffset`
+- tekst: `drawtext` met `fontfile` of `font`, en bij een ingeschakelde schaduw `shadowcolor` / `shadowx` / `shadowy`
 - `libx264` crf 18, aac 192k
 
-Clips op de basis-track worden daarna aan elkaar gezet. Een cut gebruikt de concat-demuxer. `crossfade` en `dip-to-black` gebruiken `xfade` (`fade` of `fadeblack`) en `acrossfade`. Lagen komen er met `overlay` bovenop, tekst met `drawtext` en een alpha-fade, muziek met fades, `adelay` en een volume-dip onder talk. Het `.ps1`-bestand is dezelfde reeks voor PowerShell.
+Clips op de basis-track worden daarna aan elkaar gezet. Een cut gebruikt de concat-demuxer. `crossfade` en `dip-to-black` gebruiken `xfade` (`fade` of `fadeblack`) en `acrossfade`. Lagen komen er met `overlay` bovenop, tekst met `drawtext` en een alpha-fade, muziek met fades, `adelay` en een volume-dip onder talk. Staat `fadeToBlack.in` of `fadeToBlack.out` boven 0, dan krijgt het eindbeeld `fade=color=black` en het geluid `afade` over dezelfde duur; een concat-kopie wordt dan opnieuw gecodeerd. Het `.ps1`-bestand is dezelfde reeks voor PowerShell.
 
-Een ontbrekend audiokanaal wordt stil aangevuld (`anullsrc`) als `ffprobe` dat ziet. Zonder fontbestand faalt een project mét tekst; op Windows wordt `C:\Windows\Fonts\arial.ttf` gezocht, anders DejaVu of Liberation. `VIDEO_FONT` overschrijft dat.
+Een ontbrekend audiokanaal wordt stil aangevuld (`anullsrc`) als `ffprobe` dat ziet. Voor `audioSrc` kijkt `ffprobe` naar dat bestand, niet naar de clip. Een lettertype wordt gezocht als bestand (Arial, Georgia, Times New Roman, Courier New, Verdana, Segoe UI, plus DejaVu en Liberation). Lukt dat niet, dan gebruikt drawtext `font=<familienaam>`. `VIDEO_FONT` of `--font` wijst het Arial-bestand aan.
 
 ## Privacy
 
@@ -116,6 +129,17 @@ De repo is publiek.
 - Tijdlijn met videolagen, tekst en muziek. Volgorde slepen op de basis-track, in/out trimmen, lagen en muziek verslepen, inspector voor clip, tekst, kleur en loudnorm.
 - Preview van de geselecteerde clip via een gekozen proxybestand of de proxymap. "Speel tijdlijn" speelt de basis-track na elkaar af, zonder de crossfade te tonen.
 - Render van knippen, verticale blur-layout, lagen, tekst met fade, basiskleur (`eq`), crossfade en dip-to-black, muziekmix met fades en ducking.
+
+## Wat v1.1 toevoegt
+
+- Autosave van de laatste stand in deze browser (IndexedDB, met een kopie in localStorage). Bij het herladen kun je die stand herstellen of negeren.
+- Een waarschuwing bij Openen, Nieuw en bij het sluiten van het tabblad zolang het project niet in het bestand staat.
+- Opslaan overschrijft het geopende bestand. Opslaan als blijft een apart bestand. Zonder de File System Access API blijft het een download.
+- Een mute-knop per clip. `audio.muted` is expliciet; het volume blijft staan.
+- Per tekst: schaduw (aan, kleur, blur, offset) en een lettertype uit de lijst hierboven, in de preview en in de render.
+- Een apart audiobestand per clip (`audioSrc` + `audioOffset`), in preview en render in plaats van de clipaudio.
+- Markeringen per clip en op de tijdlijn, als vlaggetjes, bewerkbaar in de inspector. `⚑`-regels uit de notitie worden bij het openen overgezet.
+- Fade naar zwart aan begin en einde, met duur op het project. Preview en render laten het geluid meefaden.
 
 ## Roadmap
 

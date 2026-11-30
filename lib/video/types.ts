@@ -1,4 +1,4 @@
-/** Projectbestand voor de lokale videotool. `schemaVersion` 1. */
+/** Projectbestand voor de lokale videotool. Na openen is `schemaVersion` 2. */
 
 export const CLIP_KINDS = ['talk', 'bed', 'vtalk', 'vbed'] as const;
 export type ClipKind = (typeof CLIP_KINDS)[number];
@@ -59,7 +59,33 @@ export interface ClipAudio {
   volume: number;
   fadeIn: number;
   fadeOut: number;
-  muted?: boolean;
+  /** Stil in preview en render. `volume` blijft staan. */
+  muted: boolean;
+}
+
+export interface Marker {
+  /** Seconden. Op een clip: in de bron (dezelfde klok als `in`/`out`). Op het project: op de tijdlijn. */
+  t: number;
+  label: string;
+  color?: string;
+}
+
+export interface TextShadow {
+  enabled: boolean;
+  color: string;
+  /** Pixels. De preview gebruikt CSS `text-shadow`. drawtext heeft geen blur. */
+  blur: number;
+  /** Horizontale offset in pixels (`shadowx`). */
+  x: number;
+  /** Verticale offset in pixels (`shadowy`). */
+  y: number;
+}
+
+export interface FadeToBlack {
+  /** Seconden vanaf het begin van de video. 0 is uit. */
+  in: number;
+  /** Seconden tot het einde van de video. 0 is uit. */
+  out: number;
 }
 
 export interface VideoClip {
@@ -79,7 +105,15 @@ export interface VideoClip {
   opacity?: number;
   /** `null` of weggelaten: erf de globale kleur. */
   color?: Partial<ColorGrade> | null;
-  audio?: ClipAudio;
+  audio: ClipAudio;
+  /**
+   * Los audiobestand, relatief t.o.v. `sourceDir`. Vervangt de audio van `file`
+   * in preview en in de basis-track-render.
+   */
+  audioSrc?: string;
+  /** Seconden in `audioSrc` waar deze clip begint. */
+  audioOffset?: number;
+  markers: Marker[];
   effects?: Effect[];
 }
 
@@ -114,6 +148,7 @@ export interface TextOverlay {
   /** Fade-in én fade-out, in seconden. */
   fade: number;
   opacity?: number;
+  shadow?: TextShadow;
 }
 
 export interface OverlayTrack {
@@ -183,7 +218,7 @@ export interface AudioMix {
 }
 
 export interface VideoProject {
-  schemaVersion: 1;
+  schemaVersion: 2;
   meta: ProjectMeta;
   styleId?: string | null;
   color: ColorGrade;
@@ -192,6 +227,9 @@ export interface VideoProject {
   tracks: ProjectTrack[];
   transitions: Transition[];
   effects: Effect[];
+  /** Markeringen op de tijdlijn, los van de clips. */
+  markers: Marker[];
+  fadeToBlack: FadeToBlack;
 }
 
 export interface StylePreset {

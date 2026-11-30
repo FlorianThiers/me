@@ -1,10 +1,11 @@
 import { useRef, type MutableRefObject, type PointerEvent as ReactPointerEvent } from 'react';
-import type { BlockView, TrackRow } from '../../video/layout';
+import type { BlockView, TimelineMarker, TrackRow } from '../../video/layout';
 import type { Selection } from '../../video/edits';
 import { KIND_COLOR, STUDIO } from '../../video/studio';
 
 interface TimelineProps {
   rows: TrackRow[];
+  markers: TimelineMarker[];
   duration: number;
   pxPerSecond: number;
   playhead: number | null;
@@ -17,10 +18,13 @@ interface TimelineProps {
   onTrimClip: (trackId: string, clipId: string, edge: 'in' | 'out', originIn: number, originOut: number, delta: number) => void;
   onTrimPlaced: (selection: Selection, edge: 'in' | 'out', originStart: number, originDuration: number, delta: number) => void;
   onMove: (selection: Selection, originStart: number, delta: number) => void;
+  onToggleMute: (trackId: string, clipId: string) => void;
+  onSelectMarker: (marker: TimelineMarker) => void;
 }
 
 export function Timeline({
   rows,
+  markers,
   duration,
   pxPerSecond,
   playhead,
@@ -33,6 +37,8 @@ export function Timeline({
   onTrimClip,
   onTrimPlaced,
   onMove,
+  onToggleMute,
+  onSelectMarker,
 }: TimelineProps) {
   const width = Math.max(duration, 4) * pxPerSecond + 24;
   const dragId = useRef<string | null>(null);
@@ -55,13 +61,13 @@ export function Timeline({
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="relative" style={{ width: width + 132 }}>
-          <div className="flex h-6">
+          <div className="flex h-8">
             <div className="sticky left-0 w-32 shrink-0" style={{ background: '#101010' }} />
-            <Ruler duration={duration} pxPerSecond={pxPerSecond} width={width} />
+            <Ruler duration={duration} pxPerSecond={pxPerSecond} width={width} markers={markers} onSelectMarker={onSelectMarker} />
           </div>
           {playhead !== null && (
             <div
-              className="pointer-events-none absolute bottom-0 top-6 z-20 w-px"
+              className="pointer-events-none absolute bottom-0 top-8 z-20 w-px"
               style={{ left: 128 + playhead * pxPerSecond, background: STUDIO.accent }}
             />
           )}
@@ -79,6 +85,7 @@ export function Timeline({
               onTrimClip={onTrimClip}
               onTrimPlaced={onTrimPlaced}
               onMove={onMove}
+              onToggleMute={onToggleMute}
             />
           ))}
         </div>
@@ -87,12 +94,24 @@ export function Timeline({
   );
 }
 
-function Ruler({ duration, pxPerSecond, width }: { duration: number; pxPerSecond: number; width: number }) {
+function Ruler({
+  duration,
+  pxPerSecond,
+  width,
+  markers,
+  onSelectMarker,
+}: {
+  duration: number;
+  pxPerSecond: number;
+  width: number;
+  markers: TimelineMarker[];
+  onSelectMarker: (marker: TimelineMarker) => void;
+}) {
   const step = pxPerSecond >= 70 ? 1 : 5;
   const marks: number[] = [];
   for (let second = 0; second <= duration + 0.01; second += step) marks.push(Math.round(second * 1000) / 1000);
   return (
-    <div className="relative h-6" style={{ width }}>
+    <div className="relative h-8" style={{ width }}>
       {marks.map((second) => (
         <span
           key={second}
@@ -101,6 +120,18 @@ function Ruler({ duration, pxPerSecond, width }: { duration: number; pxPerSecond
         >
           {second}s
         </span>
+      ))}
+      {markers.map((marker) => (
+        <button
+          key={marker.key}
+          type="button"
+          className="absolute top-3 z-10 -translate-x-1/2 text-xs leading-none"
+          style={{ left: marker.t * pxPerSecond, color: marker.color }}
+          title={`${marker.label} · ${Math.round(marker.t * 100) / 100}s`}
+          onClick={() => onSelectMarker(marker)}
+        >
+          ⚑
+        </button>
       ))}
     </div>
   );
@@ -118,6 +149,7 @@ function TrackLane({
   onTrimClip,
   onTrimPlaced,
   onMove,
+  onToggleMute,
 }: {
   row: TrackRow;
   pxPerSecond: number;
@@ -130,6 +162,7 @@ function TrackLane({
   onTrimClip: TimelineProps['onTrimClip'];
   onTrimPlaced: TimelineProps['onTrimPlaced'];
   onMove: TimelineProps['onMove'];
+  onToggleMute: TimelineProps['onToggleMute'];
 }) {
   const sequence = row.blocks.some((block) => block.mode === 'sequence');
   const end = row.blocks.reduce((max, block) => Math.max(max, block.start + block.duration), 0);
@@ -156,6 +189,7 @@ function TrackLane({
             onTrimClip={onTrimClip}
             onTrimPlaced={onTrimPlaced}
             onMove={onMove}
+            onToggleMute={onToggleMute}
             dragId={dragId}
           />
         ))}
@@ -185,6 +219,7 @@ function ClipBlock({
   onTrimClip,
   onTrimPlaced,
   onMove,
+  onToggleMute,
   dragId,
 }: {
   block: BlockView;
@@ -195,6 +230,7 @@ function ClipBlock({
   onTrimClip: TimelineProps['onTrimClip'];
   onTrimPlaced: TimelineProps['onTrimPlaced'];
   onMove: TimelineProps['onMove'];
+  onToggleMute: TimelineProps['onToggleMute'];
   dragId: MutableRefObject<string | null>;
 }) {
   const selection = selectionOf(block);
@@ -274,8 +310,26 @@ function ClipBlock({
         boxShadow: block.transition ? `inset -3px 0 0 ${STUDIO.accent}` : undefined,
       }}
     >
-      <span className="block truncate px-2 pt-1 text-[11px] text-white">{block.label}</span>
-      <span className="block truncate px-2 text-[10px] text-white/70">{block.detail}</span>
+      <span className="block truncate px-2 pt-1 pr-10 text-[11px] text-white">{block.label}</span>
+      <span className="block truncate px-2 text-[10px] text-white/70">{block.muted ? 'gedempt' : block.detail}</span>
+      {block.role === 'video' && (
+        <button
+          type="button"
+          className="absolute right-2 top-1 text-[10px] text-white"
+          aria-label={block.muted ? 'Geluid aan' : 'Mute'}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleMute(block.trackId, block.id);
+          }}
+          onDragStart={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+        >
+          {block.muted ? 'aan' : 'mute'}
+        </button>
+      )}
       {block.role !== 'music' && (
         <span
           data-trim="in"
