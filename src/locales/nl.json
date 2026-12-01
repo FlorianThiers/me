@@ -8,7 +8,23 @@
     "julia": "Julia",
     "mandelbrot": "De Set",
     "interests": "Interesses",
-    "cv": "CV"
+    "cv": "CV",
+    "dashboard": "Dashboard"
+  },
+  "login": {
+    "title": "Privégedeelte",
+    "subtitle": "Meld je aan om persoonlijke pagina’s en data te openen.",
+    "passwordLabel": "Wachtwoord",
+    "submit": "Aanmelden",
+    "submitting": "Bezig met aanmelden…",
+    "backToSite": "Terug naar de publieke site",
+    "errorInvalid": "Ongeldig wachtwoord"
+  },
+  "links": {
+    "pageTitleSuffix": "Links",
+    "pageDescription": "Al mijn links op één plek — portfolio, projecten, socials en contact.",
+    "panelTitle": "Links",
+    "backToSite": "← Terug naar MySpace"
   },
   "hero": {
     "title": "Ik ben Florian",

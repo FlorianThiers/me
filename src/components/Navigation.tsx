@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { Globe, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { DASHBOARD_ENABLED } from '../lib/dashboardFlag';
 import { useSiteAuth } from '../context/SiteAuthContext';
+import { LanguageSwitcher, type SiteLanguage } from './LanguageSwitcher';
 
 interface NavigationProps {
-  onLanguageChange: (lang: string) => void;
+  onLanguageChange: (lang: SiteLanguage) => void;
   currentLanguage: string;
 }
 
@@ -31,7 +32,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   }, []);
 
   // Taal wijzigen
-  const handleLanguageChange = (lang: string) => {
+  const handleLanguageChange = (lang: SiteLanguage) => {
     onLanguageChange(lang);
     setIsOpen(false);
   };
@@ -47,7 +48,7 @@ export const Navigation: React.FC<NavigationProps> = ({
     ...(authenticated ? [{ path: '/julia', label: t('nav.julia') }] : []),
     { path: '/mandelbrot', label: t('nav.mandelbrot') },
     { path: '/interests', label: t('nav.interests') },
-    ...(authenticated && DASHBOARD_ENABLED ? [{ path: '/dashboard', label: 'Dashboard' }] : []),
+    ...(authenticated && DASHBOARD_ENABLED ? [{ path: '/dashboard', label: t('nav.dashboard') }] : []),
   ];
 
   const isActive = (path: string) =>
@@ -97,46 +98,10 @@ export const Navigation: React.FC<NavigationProps> = ({
 
           {/* Taal Switcher & Mobile Menu Button */}
           <div className="flex items-center space-x-4">
-            {/* Taal Switcher */}
-            <motion.div
-              className="relative group"
-              whileHover={{ scale: 1.05 }}
-            >
-              <button className="flex items-center space-x-2 text-white/80 hover:text-neon-green transition-colors duration-200">
-                <Globe size={20} />
-                <span className="hidden sm:block font-medium">
-                  {currentLanguage.toUpperCase()}
-                </span>
-              </button>
-              
-              {/* Taal Dropdown */}
-              <div className="absolute top-full right-0 mt-2 bg-dark-secondary border border-white/10 rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-                <button
-                  className={`block w-full px-4 py-2 text-left hover:bg-white/5 transition-colors duration-200 ${
-                    currentLanguage === 'en' ? 'text-neon-green' : 'text-white/80'
-                  }`}
-                  onClick={() => handleLanguageChange('en')}
-                >
-                  English
-                </button>
-                <button
-                  className={`block w-full px-4 py-2 text-left hover:bg-white/5 transition-colors duration-200 ${
-                    currentLanguage === 'nl' ? 'text-neon-green' : 'text-white/80'
-                  }`}
-                  onClick={() => handleLanguageChange('nl')}
-                >
-                  Nederlands
-                </button>
-                <button
-                  className={`block w-full px-4 py-2 text-left hover:bg-white/5 transition-colors duration-200 ${
-                    currentLanguage === 'es' ? 'text-neon-green' : 'text-white/80'
-                  }`}
-                  onClick={() => handleLanguageChange('es')}
-                >
-                  Español
-                </button>
-              </div>
-            </motion.div>
+            <LanguageSwitcher
+              currentLanguage={currentLanguage}
+              onLanguageChange={handleLanguageChange}
+            />
 
             {/* Mobile Menu Button */}
             <button

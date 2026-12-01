@@ -7,7 +7,23 @@
     "julia": "Julia",
     "mandelbrot": "The Set",
     "interests": "Interests",
-    "cv": "CV"
+    "cv": "CV",
+    "dashboard": "Dashboard"
+  },
+  "login": {
+    "title": "Private area",
+    "subtitle": "Sign in to open personal pages and data.",
+    "passwordLabel": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "backToSite": "Back to public site",
+    "errorInvalid": "Invalid password"
+  },
+  "links": {
+    "pageTitleSuffix": "Links",
+    "pageDescription": "All my links in one place — portfolio, projects, socials, and contact.",
+    "panelTitle": "Links",
+    "backToSite": "← Back to MySpace"
   },
   "hero": {
     "title": "Hi, I'm Flor",
