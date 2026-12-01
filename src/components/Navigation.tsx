@@ -5,7 +5,8 @@ import { Menu, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { DASHBOARD_ENABLED } from '../lib/dashboardFlag';
 import { useSiteAuth } from '../context/SiteAuthContext';
-import { LanguageSwitcher, type SiteLanguage } from './LanguageSwitcher';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import type { SiteLanguage } from '../lib/siteLanguage';
 
 interface NavigationProps {
   onLanguageChange: (lang: SiteLanguage) => void;

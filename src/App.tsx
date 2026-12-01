@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-route
 import { useTranslation } from 'react-i18next';
 import './i18n';
 import { Navigation } from './components/Navigation';
-import { resolveSiteLanguage, type SiteLanguage } from './components/LanguageSwitcher';
+import { resolveSiteLanguage, type SiteLanguage } from './lib/siteLanguage';
 import { OrbitLayout } from './components/orbit/OrbitLayout';
 import { HomePage } from './pages/HomePage';
 import { LinksPage } from './pages/LinksPage';

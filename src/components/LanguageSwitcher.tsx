@@ -1,21 +1,14 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Globe } from 'lucide-react';
+import {
+  SUPPORTED_SITE_LANGUAGES,
+  SITE_LANGUAGE_LABELS,
+  resolveSiteLanguage,
+  type SiteLanguage,
+} from '../lib/siteLanguage';
 
-const SUPPORTED_SITE_LANGUAGES = ['en', 'nl', 'es'] as const;
-export type SiteLanguage = (typeof SUPPORTED_SITE_LANGUAGES)[number];
-
-export function resolveSiteLanguage(locale: string): SiteLanguage {
-  const short = locale.split('-')[0];
-  if (short === 'nl' || short === 'es') return short;
-  return 'en';
-}
-
-const LANGUAGE_LABELS: Record<SiteLanguage, string> = {
-  en: 'English',
-  nl: 'Nederlands',
-  es: 'Español',
-};
+export type { SiteLanguage };
 
 export interface LanguageSwitcherProps {
   currentLanguage: string;
@@ -39,7 +32,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
         type="button"
         className="flex items-center space-x-2 text-white/80 hover:text-neon-green transition-colors duration-200"
         aria-haspopup="listbox"
-        aria-label={LANGUAGE_LABELS[active]}
+        aria-label={SITE_LANGUAGE_LABELS[active]}
       >
         <Globe size={20} />
         {showCodeOnWide ? (
@@ -62,7 +55,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
             }`}
             onClick={() => onLanguageChange(lang)}
           >
-            {LANGUAGE_LABELS[lang]}
+            {SITE_LANGUAGE_LABELS[lang]}
           </button>
         ))}
       </div>

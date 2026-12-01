@@ -5,7 +5,8 @@ import { Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSiteAuth } from '../context/SiteAuthContext';
 import { useNoIndex } from '../hooks/useNoIndex';
-import { LanguageSwitcher, resolveSiteLanguage, type SiteLanguage } from '../components/LanguageSwitcher';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { resolveSiteLanguage, type SiteLanguage } from '../lib/siteLanguage';
 
 export const LoginPage: React.FC = () => {
   useNoIndex(true);
