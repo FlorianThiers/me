@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { ExternalLink } from 'lucide-react';
 import { StaticFractalBackground } from '../components/orbit/StaticFractalBackground';
@@ -12,18 +13,14 @@ import {
   isExternalBioLink,
 } from '../data/links';
 
-const PAGE_TITLE = 'Florian Thiers — Links';
-const PAGE_DESCRIPTION =
-  'All my links in one place — portfolio, projects, socials, and contact.';
-
-function useLinksPageMeta() {
+function useLinksPageMeta(title: string, description: string) {
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = PAGE_TITLE;
+    document.title = title;
 
     const meta = document.querySelector('meta[name="description"]');
     const previousDescription = meta?.getAttribute('content') ?? null;
-    meta?.setAttribute('content', PAGE_DESCRIPTION);
+    meta?.setAttribute('content', description);
 
     return () => {
       document.title = previousTitle;
@@ -31,7 +28,7 @@ function useLinksPageMeta() {
         meta.setAttribute('content', previousDescription);
       }
     };
-  }, []);
+  }, [title, description]);
 }
 
 const linkButtonClass =
@@ -84,7 +81,10 @@ function BioLinkButton({ label, url, icon: Icon }: BioLinkButtonProps) {
 }
 
 export const LinksPage: React.FC = () => {
-  useLinksPageMeta();
+  const { t } = useTranslation();
+  const pageTitle = `${CONTACT.name} — ${t('links.pageTitleSuffix')}`;
+  const pageDescription = t('links.pageDescription');
+  useLinksPageMeta(pageTitle, pageDescription);
   const sections = getVisibleBioLinkSections(BIO_LINK_ITEMS);
 
   return (
@@ -134,12 +134,12 @@ export const LinksPage: React.FC = () => {
             <h1 id="links-page-title" className="text-5xl sm:text-6xl font-bold mb-4 neon-text">
               {CONTACT.name}
             </h1>
-            <p className="text-xl sm:text-2xl text-white/70 mb-6 max-w-md mx-auto">{PAGE_DESCRIPTION}</p>
+            <p className="text-xl sm:text-2xl text-white/70 mb-6 max-w-md mx-auto">{pageDescription}</p>
             <div className="w-28 h-1 bg-gradient-to-r from-neon-green to-neon-blue mx-auto rounded-full" />
           </motion.header>
 
           <OrbitPanel
-            title="Links"
+            title={t('links.panelTitle')}
             titleClassName="text-neon-green text-sm sm:text-base"
             className="orbit-readable-panel border-white/10 p-5 sm:p-7"
           >
@@ -171,7 +171,7 @@ export const LinksPage: React.FC = () => {
 
           <p className="text-center text-white/50 text-base mt-10 font-mono">
             <Link to="/" className="text-neon-green/80 hover:text-neon-green transition-colors no-underline">
-              ← Back to MySpace
+              {t('links.backToSite')}
             </Link>
           </p>
         </div>

@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-route
 import { useTranslation } from 'react-i18next';
 import './i18n';
 import { Navigation } from './components/Navigation';
+import { resolveSiteLanguage, type SiteLanguage } from './lib/siteLanguage';
 import { OrbitLayout } from './components/orbit/OrbitLayout';
 import { HomePage } from './pages/HomePage';
 import { LinksPage } from './pages/LinksPage';
@@ -52,15 +53,17 @@ const VideoPage = import.meta.env.DEV ? lazy(() => import('./pages/VideoPage')) 
 function AppShell() {
   const { i18n } = useTranslation();
   const location = useLocation();
-  const [currentLanguage, setCurrentLanguage] = useState('en');
+  const [currentLanguage, setCurrentLanguage] = useState<SiteLanguage>(() =>
+    resolveSiteLanguage(i18n.language),
+  );
 
-  const handleLanguageChange = (lang: string) => {
-    i18n.changeLanguage(lang);
+  const handleLanguageChange = (lang: SiteLanguage) => {
+    void i18n.changeLanguage(lang);
     setCurrentLanguage(lang);
   };
 
   useEffect(() => {
-    setCurrentLanguage(i18n.language);
+    setCurrentLanguage(resolveSiteLanguage(i18n.language));
   }, [i18n.language]);
 
   const videoStudio = import.meta.env.DEV && location.pathname === '/video';

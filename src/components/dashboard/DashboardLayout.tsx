@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Menu, X } from 'lucide-react';
+import { LanguageSwitcher } from '../LanguageSwitcher';
+import { resolveSiteLanguage, type SiteLanguage } from '../../lib/siteLanguage';
 import { useHomeStock } from '../../hooks/useHomeStock';
 import { useDashboardSnapshot } from '../../hooks/useDashboardSnapshot';
 import { formatDateNl } from '../../lib/dashboardFreshness';
@@ -21,6 +24,7 @@ const TITLES: Record<string, string> = {
  * Data wordt hier één keer geladen en via outlet-context gedeeld (zie dashboardContext.ts).
  */
 export const DashboardLayout: React.FC = () => {
+  const { i18n } = useTranslation();
   const { snapshot: homeStock } = useHomeStock();
   const { snapshot, loading, usingExample } = useDashboardSnapshot(true);
   const [open, setOpen] = useState(false);
@@ -58,8 +62,15 @@ export const DashboardLayout: React.FC = () => {
     <div className="min-h-screen bg-dark-bg pt-16" data-testid="dashboard-page">
       <div className="mx-auto flex w-full max-w-[1500px] flex-col md:flex-row">
         {/* Mobiel: balk met menuknop */}
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 md:hidden">
-          <span className="text-base font-semibold text-white">Dashboard · {title}</span>
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3 md:hidden">
+          <span className="text-base font-semibold text-white shrink min-w-0">Dashboard · {title}</span>
+          <LanguageSwitcher
+            currentLanguage={resolveSiteLanguage(i18n.language)}
+            onLanguageChange={(lang: SiteLanguage) => {
+              void i18n.changeLanguage(lang);
+            }}
+            showCodeOnWide={false}
+          />
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}

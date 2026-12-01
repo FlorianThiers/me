@@ -7,7 +7,23 @@
     "julia": "Julia",
     "mandelbrot": "El conjunto",
     "interests": "Intereses",
-    "cv": "CV"
+    "cv": "CV",
+    "dashboard": "Panel"
+  },
+  "login": {
+    "title": "Área privada",
+    "subtitle": "Inicia sesión para abrir páginas y datos personales.",
+    "passwordLabel": "Contraseña",
+    "submit": "Entrar",
+    "submitting": "Iniciando sesión…",
+    "backToSite": "Volver al sitio público",
+    "errorInvalid": "Contraseña no válida"
+  },
+  "links": {
+    "pageTitleSuffix": "Enlaces",
+    "pageDescription": "Todos mis enlaces en un solo lugar — portfolio, proyectos, redes y contacto.",
+    "panelTitle": "Enlaces",
+    "backToSite": "← Volver a MySpace"
   },
   "hero": {
     "title": "Hola, soy Flor",
